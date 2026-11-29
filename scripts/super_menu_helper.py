@@ -7,6 +7,7 @@ import glob
 import json
 import os
 import re
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -23,8 +24,8 @@ TMP_DIR = Path(tempfile.gettempdir())
 
 HISTORY_FILE = CACHE_DIR / "launcher_history.json"
 QUEUE_FILE = CACHE_DIR / "spotify_queue.json"
-TOKEN_CACHE = TMP_DIR / f"qs_spotify_token_{os.getuid()}.json"
-SEARCH_CACHE = TMP_DIR / f"qs_spotify_search_cache_{os.getuid()}.json"
+TOKEN_CACHE = CACHE_DIR / "spotify_token.json"
+SEARCH_CACHE = CACHE_DIR / "spotify_search_cache.json"
 DAEMON_PID_FILE = TMP_DIR / f"qs_spotify_queue_daemon_{os.getuid()}.pid"
 
 DEFAULT_SPOTIFY_SEARCH_HASH = "b02683192a98dde7966b5e6655a79eeb62713eab703eda9902c932818dd52751"
@@ -117,15 +118,27 @@ def get_default_browser_cmd() -> list[str]:
             stderr=subprocess.DEVNULL,
         ).strip()
         if out:
-            for d in [os.path.expanduser("~/.local/share/applications"), "/usr/share/applications"]:
-                p = os.path.join(d, out)
-                if os.path.exists(p):
-                    with open(p, "r", encoding="utf-8", errors="ignore") as f:
+            data_home = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+            config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+            search_dirs = [
+                Path(data_home) / "applications",
+                Path(config_home) / "applications",
+                Path("/usr/share/applications"),
+            ]
+            for d in search_dirs:
+                p = d / out
+                if p.exists():
+                    with p.open("r", encoding="utf-8", errors="ignore") as f:
                         for line in f:
-                            if line.startswith("Exec="):
-                                exe = line[5:].strip().split()[0]
-                                if shutil.which(exe):
-                                    return [exe]
+                            if not line.startswith("Exec="):
+                                continue
+                            args = []
+                            for token in shlex.split(line[5:].strip()):
+                                if token.startswith("%"):
+                                    break
+                                args.append(token)
+                            if args and shutil.which(args[0]):
+                                return args
     except Exception:
         pass
 
@@ -535,7 +548,7 @@ def get_spotify_token(force_refresh: bool = False) -> str:
         raise RuntimeError("Could not obtain Spotify embed token")
     token = m.group(1)
     try:
-        TOKEN_CACHE.write_text(json.dumps({"token": token, "ts": time.time()}), encoding="utf-8")
+        _write_private_json(TOKEN_CACHE, {"token": token, "ts": time.time()})
     except Exception:
         pass
     return token
@@ -620,7 +633,7 @@ def search_spotify_tracks(song_query: str, limit: int = 6) -> list[dict]:
             if len(cache) > 100:
                 cache = {}
             cache[cache_key] = {"ts": time.time(), "items": tracks}
-            SEARCH_CACHE.write_text(json.dumps(cache), encoding="utf-8")
+            _write_private_json(SEARCH_CACHE, cache)
         except Exception:
             pass
 
@@ -706,7 +719,7 @@ def queue_track(uri: str, display_name: str = "") -> None:
         except Exception:
             queue = []
     queue.append({"uri": uri, "display": display_name, "ts": time.time()})
-    QUEUE_FILE.write_text(json.dumps(queue), encoding="utf-8")
+    _write_private_json(QUEUE_FILE, queue)
     ensure_queue_daemon()
     if display_name:
         notify("Added to Queue", display_name, "spotify", "Spotify")
@@ -765,7 +778,7 @@ def run_queue_daemon() -> None:
                 if should_play_next:
                     queue = json.loads(QUEUE_FILE.read_text(encoding="utf-8")) if QUEUE_FILE.exists() else []
                     next_item = queue.pop(0) if queue else None
-                    QUEUE_FILE.write_text(json.dumps(queue), encoding="utf-8")
+                    _write_private_json(QUEUE_FILE, queue)
                     if next_item:
                         triggered_for_track = next_item["uri"].split(":")[-1]
                         spotify_open_uri(next_item["uri"])
