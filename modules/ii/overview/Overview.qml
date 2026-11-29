@@ -142,13 +142,13 @@ Scope {
             Loader {
                 id: overviewLoader
                 active: GlobalStates.overviewOpen && (Config?.options.overview.enable ?? true)
+                visible: (panelWindow.searchingText == "")
                 sourceComponent: (Config?.options.overview.style ?? "default") === "niri" ? niriComponent : defaultComponent
 
                 Component {
                     id: defaultComponent
                     OverviewWidget {
                         screen: panelWindow.screen
-                        visible: (panelWindow.searchingText == "")
                     }
                 }
 
@@ -157,7 +157,6 @@ Scope {
                     NiriOverview {
                         screen: panelWindow.screen
                         panelWindow: panelWindow
-                        visible: (panelWindow.searchingText == "")
                     }
                 }
             }
