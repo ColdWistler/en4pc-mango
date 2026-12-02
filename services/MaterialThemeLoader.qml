@@ -20,6 +20,13 @@ Singleton {
         themeFileView.reload()
     }
 
+    IpcHandler {
+        target: "theme"
+        function reload(): void {
+            root.reapplyTheme()
+        }
+    }
+
     function applyColors(fileContent) {
         const json = JSON.parse(fileContent)
         for (const key in json) {
