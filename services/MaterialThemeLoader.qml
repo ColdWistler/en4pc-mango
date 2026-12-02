@@ -29,15 +29,23 @@ Singleton {
 
     function applyColors(fileContent) {
         const json = JSON.parse(fileContent)
+        console.log("MaterialThemeLoader: applying colors, keys:", Object.keys(json).length)
         for (const key in json) {
             if (json.hasOwnProperty(key)) {
                 // Convert snake_case to CamelCase
                 const camelCaseKey = key.replace(/_([a-z])/g, (g) => g[1].toUpperCase())
                 const m3Key = `m3${camelCaseKey}`
                 Appearance.m3colors[m3Key] = json[key]
+                if (key === "primary" || key === "background" || key === "surface") {
+                    console.log("MaterialThemeLoader: set", m3Key, "=", json[key])
+                }
             }
         }
         Appearance.m3colors.darkmode = (Appearance.m3colors.m3background.hslLightness < 0.5)
+        console.log("MaterialThemeLoader: m3primary now:", Appearance.m3colors.m3primary)
+        console.log("MaterialThemeLoader: m3background now:", Appearance.m3colors.m3background)
+        // Force update of derived colors by toggling a dummy property
+        Appearance.m3colors._updated = !Appearance.m3colors._updated
         // Custom window border colors are stored as palette roles, so they
         // have to be pushed to Hyprland again whenever the palette changes.
         HyprlandConfig.applyBorderColors()

@@ -54,6 +54,7 @@ Singleton {
     m3colors: QtObject {
         property bool darkmode: true
         property bool transparent: false
+        property bool _updated: false
         property color m3background: "#141313"
         property color m3onBackground: "#e6e1e1"
         property color m3surface: "#141313"
