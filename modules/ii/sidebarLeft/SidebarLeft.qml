@@ -340,6 +340,7 @@ Scope { // Scope
                 id: detachedSidebarBackground
                 anchors.fill: parent
                 color: Config.options.background.widgets.glass.enable ? "transparent" : Appearance.colors.colUiBackground
+                radius: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
 
                 Keys.onPressed: (event) => {
                     if (event.modifiers === Qt.ControlModifier) {

@@ -516,11 +516,14 @@ switch() {
 
     if [[ -n "$colors_lock_flag" ]]; then
         output_scss="$STATE_DIR/user/generated/material_colors_lock.scss"
+        output_json="$colors_lock_json_path"
     else
         output_scss="$STATE_DIR/user/generated/material_colors.scss"
+        output_json="$colors_json_path"
     fi
 
     python3 "$SCRIPT_DIR/generate_colors_material.py" "${generate_colors_material_args[@]}" \
+        --json-output "$output_json" \
         > "$output_scss"
     deactivate
 

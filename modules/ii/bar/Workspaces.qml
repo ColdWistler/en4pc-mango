@@ -241,7 +241,11 @@ ButtonMouseArea {
                 delegate: WorkspaceItem {
                     id: wsApp
                     property var biggestWindow: wsModel.biggestWindow[index]
-                    property var mainAppIconSource: SystemAppearance.iconPath(AppSearch.guessIcon(biggestWindow?.class), "image-missing")
+                    // Empty workspaces must not request "image-missing": it renders as a broken
+                    // purple checkerboard even when the icon slot is hidden.
+                    property var mainAppIconSource: biggestWindow
+                        ? SystemAppearance.iconPath(AppSearch.guessIcon(biggestWindow.class), "")
+                        : ""
 
                     AppIcon {
                         id: appIcon

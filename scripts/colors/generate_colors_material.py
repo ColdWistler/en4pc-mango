@@ -24,13 +24,21 @@ parser.add_argument('--harmonize_threshold', type=float , default=100, help='(0-
 parser.add_argument('--term_fg_boost', type=float , default=0.35, help='Make terminal foreground more different from the background')
 parser.add_argument('--blend_bg_fg', action='store_true', default=False, help='Shift terminal background or foreground towards accent')
 parser.add_argument('--cache', type=str, default=None, help='file path to store the generated color')
+parser.add_argument('--json-output', type=str, default=None, help='file path to write flat JSON colors for QML')
 parser.add_argument('--debug', action='store_true', default=False, help='debug mode')
 args = parser.parse_args()
+
+import re
 
 rgba_to_hex = lambda rgba: "#{:02X}{:02X}{:02X}".format(rgba[0], rgba[1], rgba[2])
 argb_to_hex = lambda argb: "#{:02X}{:02X}{:02X}".format(*map(round, rgba_from_argb(argb)))
 hex_to_argb = lambda hex_code: argb_from_rgb(int(hex_code[1:3], 16), int(hex_code[3:5], 16), int(hex_code[5:], 16))
 display_color = lambda rgba : "\x1B[38;2;{};{};{}m{}\x1B[0m".format(rgba[0], rgba[1], rgba[2], "\x1b[7m   \x1b[7m")
+
+def camel_to_snake(name):
+    """Convert camelCase to snake_case."""
+    s1 = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', name)
+    return re.sub('([a-z0-9])([A-Z])', r'\1_\2', s1).lower()
 
 def calculate_optimal_size (width: int, height: int, bitmap_size: int) -> (int, int):
     image_area = width * height;
@@ -167,6 +175,23 @@ if args.debug == False:
         print(f"${color}: {code};")
     for color, code in term_colors.items():
         print(f"${color}: {code};")
+    
+    # Write flat JSON for QML MaterialThemeLoader
+    if args.json_output:
+        import json
+        json_colors = {}
+        for color, code in material_colors.items():
+            snake_key = camel_to_snake(color)
+            json_colors[snake_key] = code
+        # Also include terminal colors if needed (they're not used by QML but kept for completeness)
+        for color, code in term_colors.items():
+            snake_key = camel_to_snake(color)
+            json_colors[snake_key] = code
+        # Add darkmode flag
+        json_colors['darkmode'] = darkmode
+        json_colors['transparent'] = transparent
+        with open(args.json_output, 'w') as f:
+            json.dump(json_colors, f)
 else:
     if args.path is not None:
         print('\n--------------Image properties-----------------')

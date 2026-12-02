@@ -30,17 +30,11 @@ Item {
     }
 
     property var mainAppIconSource: {
+        // No active window: render nothing instead of the "image-missing" /
+        // "user-desktop" fallback, which shows up as a broken purple checkerboard.
         if (!root.activeAppClass || root.activeAppClass === "")
-            return SystemAppearance.iconPath("user-desktop", "image-missing")
-        return SystemAppearance.iconPath(AppSearch.guessIcon(root.activeAppClass), 
-            SystemAppearance.iconPath("user-desktop", "image-missing"))     // ← fallback Desktop
-    }
-
-    Component.onCompleted: {
-        console.log("appId:", root.activeWindow?.appId)
-        console.log("class:", root.biggestWindow?.class)
-        console.log("guessIcon:", AppSearch.guessIcon(root.activeAppClass))
-        console.log("iconPath:", root.mainAppIconSource)
+            return ""
+        return SystemAppearance.iconPath(AppSearch.guessIcon(root.activeAppClass), "")
     }
 
     implicitWidth:  vertical ? Appearance.sizes.verticalBarWidth : Math.min(colLayout.implicitWidth + 12, 280)
