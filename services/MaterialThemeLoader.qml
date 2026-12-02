@@ -35,9 +35,12 @@ Singleton {
                 // Convert snake_case to CamelCase
                 const camelCaseKey = key.replace(/_([a-z])/g, (g) => g[1].toUpperCase())
                 const m3Key = `m3${camelCaseKey}`
-                Appearance.m3colors[m3Key] = json[key]
-                if (key === "primary" || key === "background" || key === "surface") {
-                    console.log("MaterialThemeLoader: set", m3Key, "=", json[key])
+                // Only set properties that exist on m3colors to avoid QML warnings
+                if (m3Key in Appearance.m3colors) {
+                    Appearance.m3colors[m3Key] = json[key]
+                    if (key === "primary" || key === "background" || key === "surface") {
+                        console.log("MaterialThemeLoader: set", m3Key, "=", json[key])
+                    }
                 }
             }
         }
